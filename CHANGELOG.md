@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog, and the project uses semantic versioning.
 
+## 0.7.2 - 2026-12-13
+
+Fixed: `result` on a conversion is the number nearest to the exact amount. It was the float product of the amount and the rate, so 500 USD at 2.6042 came back as 1302.1000000000001 where the exact amount is 1302.1; `resultRounded` and `total` were already exact and are unchanged.
+
+Changed: the landing page's claude.ai tab and the README lead with the connector's listing in Claude's Connectors Directory, https://claude.ai/directory/connectors/nbg-rates; adding it by hand as a custom connector is kept as the last step.
+
 ## 0.7.1 - 2026-11-17
 
 Fixed: every tool also sends its title as `annotations.title`. Anthropic's Connectors Directory portal reads the title there and reported all five tools as missing one; the tool's own `title` is unchanged.
