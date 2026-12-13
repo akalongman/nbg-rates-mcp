@@ -96,3 +96,44 @@ export function roundHalfUp(value: Rational, decimals: number): number {
     const text = decimals === 0 ? integer : `${integer}.${fraction}`;
     return Number(negative ? `-${text}` : text);
 }
+
+/** A double holds 53 significant bits, and its lowest bit is never worth less than 2^-1074. */
+const MANTISSA_BITS = 53;
+const LOWEST_EXPONENT = -1074;
+
+function bitLength(value: bigint): number {
+    return value.toString(2).length;
+}
+
+/** magnitude / (denominator * 2^exponent), rounded to an integer, a tie to the even one. */
+function scaledQuotient(magnitude: bigint, denominator: bigint, exponent: number): bigint {
+    const dividend = exponent < 0 ? magnitude << BigInt(-exponent) : magnitude;
+    const divisor = exponent < 0 ? denominator : denominator << BigInt(exponent);
+    const quotient = dividend / divisor;
+    const twiceRemainder = 2n * (dividend % divisor);
+    const roundsUp = twiceRemainder > divisor || (twiceRemainder === divisor && quotient % 2n === 1n);
+    return roundsUp ? quotient + 1n : quotient;
+}
+
+/**
+ * The double nearest to the value, a tie to the even one: the number its exact decimal would be read as, so 13021/10
+ * is 1302.1 where the float product 500 * 2.6042 is 1302.1000000000001. Beyond the largest double it is Infinity
+ * with the value's sign; a value that rounds to nothing is 0, never -0.
+ */
+export function toNumber(value: Rational): number {
+    const negative = value.numerator < 0n;
+    const magnitude = negative ? -value.numerator : value.numerator;
+    // The value is mantissa * 2^exponent. This first exponent leaves the mantissa 53 or 54 bits.
+    let exponent = Math.max(bitLength(magnitude) - bitLength(value.denominator) - MANTISSA_BITS, LOWEST_EXPONENT);
+    let mantissa = scaledQuotient(magnitude, value.denominator, exponent);
+    if (mantissa > 2n ** BigInt(MANTISSA_BITS)) {
+        exponent += 1;
+        mantissa = scaledQuotient(magnitude, value.denominator, exponent);
+    }
+    if (mantissa === 0n) {
+        return 0;
+    }
+    // Both factors are exact doubles, and so is their product unless it is beyond the largest double.
+    const result = Number(mantissa) * 2 ** exponent;
+    return negative ? -result : result;
+}

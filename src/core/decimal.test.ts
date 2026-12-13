@@ -8,6 +8,7 @@ import {
     multiply,
     roundHalfUp,
     subtract,
+    toNumber,
     type Rational,
 } from './decimal.js';
 
@@ -106,6 +107,62 @@ describe('roundHalfUp', () => {
                     const remainder = (magnitude * 100n) % divisor;
                     const roundedCents = BigInt(Math.abs(rounded).toFixed(2).replace('.', ''));
                     expect(roundedCents).toBe(floorValue + (2n * remainder >= divisor ? 1n : 0n));
+                },
+            ),
+        );
+    });
+});
+
+describe('toNumber', () => {
+    it('gives the double that the exact value written as a decimal would give', () => {
+        // The float products are 1302.1000000000001 and 3.9007499999999995.
+        expect(toNumber(multiply(decimalToRational(500), decimalToRational(2.6042)))).toBe(1302.1);
+        expect(toNumber(multiply(decimalToRational(1.5), decimalToRational(2.6005)))).toBe(3.90075);
+        expect(toNumber(rational(1n, 3n))).toBe(1 / 3);
+        expect(toNumber(rational(-7n, 2n))).toBe(-3.5);
+    });
+
+    it('rounds a tie between two doubles to the even one', () => {
+        // From 2^53 up doubles are 2 apart, so an odd integer is a tie.
+        expect(toNumber(rational(2n ** 53n + 1n, 1n))).toBe(2 ** 53);
+        expect(toNumber(rational(2n ** 53n + 3n, 1n))).toBe(2 ** 53 + 4);
+    });
+
+    it('rounds on the grid of the smallest doubles, which are 2^-1074 apart', () => {
+        expect(toNumber(rational(1n, 2n ** 1074n))).toBe(5e-324);
+        expect(toNumber(rational(1025n, 2n ** 1085n))).toBe(5e-324);
+        expect(toNumber(rational(3n, 2n ** 1075n))).toBe(1e-323);
+        // Half of the smallest double is a tie with zero, the even neighbour.
+        expect(Object.is(toNumber(rational(1n, 2n ** 1075n)), 0)).toBe(true);
+    });
+
+    it('returns a plain zero, never -0, and infinity with the sign beyond the largest double', () => {
+        expect(Object.is(toNumber(rational(0n, 1n)), 0)).toBe(true);
+        expect(Object.is(toNumber(rational(-1n, 10n ** 400n)), 0)).toBe(true);
+        expect(toNumber(rational(10n ** 400n, 1n))).toBe(Number.POSITIVE_INFINITY);
+        expect(toNumber(rational(-(10n ** 400n), 1n))).toBe(Number.NEGATIVE_INFINITY);
+        // The largest double plus half the gap to the next power of two is the first value that rounds to infinity.
+        const largest = BigInt(Number.MAX_VALUE);
+        expect(toNumber(rational(largest + 2n ** 970n - 1n, 1n))).toBe(Number.MAX_VALUE);
+        expect(toNumber(rational(largest + 2n ** 970n, 1n))).toBe(Number.POSITIVE_INFINITY);
+    });
+
+    it('reads every finite double back from its own shortest decimal', () => {
+        fc.assert(
+            fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }), (value) => {
+                // -0 has the decimal 0, which reads back as a plain zero.
+                expect(toNumber(decimalToRational(value))).toBe(value + 0);
+            }),
+        );
+    });
+
+    it('agrees with the division of two integers, which a processor rounds to the nearest double', () => {
+        fc.assert(
+            fc.property(
+                fc.maxSafeInteger(),
+                fc.maxSafeInteger().filter((divisor) => divisor !== 0),
+                (dividend, divisor) => {
+                    expect(toNumber(divide(fromInteger(dividend), fromInteger(divisor)))).toBe(dividend / divisor + 0);
                 },
             ),
         );

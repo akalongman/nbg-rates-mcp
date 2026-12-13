@@ -1,5 +1,5 @@
 import { GEL } from './currency-code.js';
-import { decimalToRational, divide, fromInteger, multiply, roundHalfUp, type Rational } from './decimal.js';
+import { decimalToRational, divide, fromInteger, multiply, roundHalfUp, toNumber, type Rational } from './decimal.js';
 import {
     err,
     ok,
@@ -11,7 +11,7 @@ import {
 } from './types.js';
 
 interface Quote {
-    /** GEL per one unit, as a float, for the unrounded fields. */
+    /** GEL per one unit, as a float, for the rate field. */
     readonly rate: number;
     /** The exact quote: nbgRate GEL per nbgQuantity units; GEL is 1 per 1. */
     readonly nbgRate: number;
@@ -63,11 +63,10 @@ export function convertAmount(
     const identical = from === to;
     const rate = identical ? 1 : fromQuote.value.rate / toQuote.value.rate;
     const via: Conversion['via'] = identical || from === GEL || to === GEL ? 'direct' : 'GEL';
-    const result = identical ? amount : amount * rate;
-    const resultRounded = identical
-        ? roundedAmount(amount)
-        : roundHalfUp(exactResult(amount, fromQuote.value, toQuote.value), 2);
-    // The float result can round down to Number.MAX_VALUE while the exact value rounds to Infinity.
+    const exact = identical ? decimalToRational(amount) : exactResult(amount, fromQuote.value, toQuote.value);
+    const result = toNumber(exact);
+    const resultRounded = roundHalfUp(exact, 2);
+    // Both are read from the same exact value, so beyond the largest double both are infinite.
     if (!Number.isFinite(result) || !Number.isFinite(resultRounded)) {
         return err({ kind: 'result_out_of_range', amount, from, to });
     }

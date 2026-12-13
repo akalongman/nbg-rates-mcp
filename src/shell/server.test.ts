@@ -534,7 +534,7 @@ describe('createServer', () => {
             name: 'nbg_convert',
             arguments: { amount: 10, from: 'USD', to: 'GEL', date: '2026-10-07' },
         });
-        expect(result.structuredContent).toMatchObject({ result: 10 * 2.6025, resultRounded: 26.03 });
+        expect(result.structuredContent).toMatchObject({ result: 26.025, resultRounded: 26.03 });
 
         const identity = await client.callTool({
             name: 'nbg_convert',
@@ -571,10 +571,10 @@ describe('createServer', () => {
         await client.close();
     });
 
-    it('rejects a conversion whose exact rounded result overflows although the float result fits', async () => {
+    it('rejects a conversion whose exact result overflows although the float product fits', async () => {
         const { service } = tableService();
         const client = await connectedClient({ service });
-        // The unrounded result is Number.MAX_VALUE, so only resultRounded would be Infinity.
+        // The float product is Number.MAX_VALUE; the exact value is beyond it, so result would be Infinity.
         expect(Number.isFinite(EXACT_OVERFLOW_EUR * 2.9263)).toBe(true);
 
         const result = await client.callTool({
@@ -671,7 +671,7 @@ describe('nbg_convert_many', () => {
                     amount: 10,
                     from: 'USD',
                     to: 'GEL',
-                    result: 10 * 2.6025,
+                    result: 26.025,
                     resultRounded: 26.03,
                     rate: 2.6025,
                     via: 'direct',
@@ -683,7 +683,7 @@ describe('nbg_convert_many', () => {
                     amount: 1.5,
                     from: 'USD',
                     to: 'GEL',
-                    result: 1.5 * 2.6025,
+                    result: 3.90375,
                     resultRounded: 3.9,
                     rate: 2.6025,
                     via: 'direct',

@@ -84,9 +84,9 @@ describe('convertAmount', () => {
         }
     });
 
-    it('fails with result_out_of_range when only the exact rounded result overflows, either sign', () => {
+    it('fails with result_out_of_range when the exact result overflows although the float product fits', () => {
         // 6.14322911137722e307 EUR at 2.9263 is a hair above the largest double: the float product rounds down
-        // to Number.MAX_VALUE, while the exact product rounded to two decimals does not fit a double.
+        // to Number.MAX_VALUE, while the exact product does not fit a double, rounded or not.
         for (const amount of [6.14322911137722e307, -6.14322911137722e307]) {
             expect(Number.isFinite(amount * 2.9263)).toBe(true);
             expect(convertAmount(snapshot, amount, code('EUR'), GEL)).toEqual({
@@ -120,6 +120,53 @@ describe('convertAmount', () => {
                     }
                     const back = convertAmount(snapshot, there.value.result, to, from);
                     return back.ok && Math.abs(back.value.result - amount) <= Math.abs(amount) * 1e-9 + 1e-9;
+                },
+            ),
+        );
+    });
+
+    it('gives result as the exact value in a double, not as a float product', () => {
+        const table: RatesSnapshot = {
+            ...snapshot,
+            rates: [{ code: code('USD'), name: 'US Dollar', rate: 2.6042, diff: 0, nbgQuantity: 1, nbgRate: 2.6042 }],
+        };
+        // 500 * 2.6042 is 1302.1 exactly; the float product is 1302.1000000000001.
+        expect(500 * 2.6042).not.toBe(1302.1);
+        const toGel = convertAmount(table, 500, code('USD'), GEL);
+        expect(toGel.ok && toGel.value.result).toBe(1302.1);
+        // A quotient has no exact double: result is the double nearest to 1302.1 / 2.6042 = 500.
+        const back = convertAmount(table, 1302.1, GEL, code('USD'));
+        expect(back.ok && back.value.result).toBe(500);
+    });
+
+    it('gives result as the double nearest to the exact product for any amount and NBG-shaped quote to GEL', () => {
+        fc.assert(
+            fc.property(
+                fc.integer({ min: -1_000_000_000, max: 1_000_000_000 }),
+                fc.integer({ min: 0, max: 6 }),
+                fc.integer({ min: 1, max: 99_999 }),
+                fc.constantFrom(1, 10, 100, 1000, 10000),
+                (amountScaled, amountDecimals, rateScaled, quantity) => {
+                    const amount = Number(`${amountScaled}e-${amountDecimals}`);
+                    const nbgRate = Number(`${rateScaled}e-4`);
+                    const table: RatesSnapshot = {
+                        ...snapshot,
+                        rates: [
+                            {
+                                code: code('USD'),
+                                name: 'US Dollar',
+                                rate: nbgRate / quantity,
+                                diff: 0,
+                                nbgQuantity: quantity,
+                                nbgRate,
+                            },
+                        ],
+                    };
+                    // The exact product as a decimal, which Number reads as its nearest double.
+                    const product = BigInt(amountScaled) * BigInt(rateScaled);
+                    const decimals = amountDecimals + 4 + Math.log10(quantity);
+                    const converted = convertAmount(table, amount, code('USD'), GEL);
+                    expect(converted.ok && converted.value.result).toBe(Number(`${product}e-${decimals}`) + 0);
                 },
             ),
         );
@@ -205,7 +252,7 @@ describe('convertAmount', () => {
                     const result = convertAmount(snapshot, amount, from, to);
                     expect(result.ok).toBe(true);
                     if (result.ok) {
-                        // result is at most three float operations from the exact value: a few ulps, far below 1e-14.
+                        // result is the double nearest to the exact value: half an ulp away, far below 1e-14.
                         expect(Math.abs(result.value.resultRounded - result.value.result)).toBeLessThanOrEqual(
                             0.005 + 1e-14 * Math.abs(result.value.result),
                         );

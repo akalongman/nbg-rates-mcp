@@ -185,7 +185,7 @@ Inputs:
 Output:
 
 - `amount`, `from`, `to`: the request, with the codes in upper case.
-- `result`: the converted amount, unrounded, for further calculation.
+- `result`: the converted amount, unrounded, for further calculation: the number nearest to the exact amount, so 500 USD at 2.6042 is `1302.1`.
 - `resultRounded`: the exact amount rounded half up to two decimals, computed from NBG's published figures; the amount to show. JSON drops trailing zeros, so 3.90 arrives as `3.9`.
 - `rate`: one unit of `from` expressed in `to`.
 - `via`: `direct` when either side is GEL (or both codes are the same), `GEL` when a pair without GEL is converted through GEL.
