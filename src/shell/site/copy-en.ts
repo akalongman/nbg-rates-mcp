@@ -23,11 +23,11 @@ export const COPY_EN: PageCopy = {
     setupLabel: 'Add it to your app',
     setup: {
         claudeAi: [
-            'On claude.ai, open Customize, then Connectors.',
-            'Click “+ Add”, then “Add custom connector”.',
-            'Paste the URL above and finish with “Add”.',
+            'Open NBG Rates in the Claude directory and connect it:',
             'The connector then also appears in the Claude mobile apps and in Claude Desktop under the same account.',
             'On a Team or Enterprise plan, an owner adds it under Organization settings, then Connectors.',
+            'To add it by hand instead, on claude.ai open Customize, then Connectors, click “+ Add”, then ' +
+                '“Add custom connector”, and paste the URL above.',
         ],
         chatGpt: [
             'Open chatgpt.com/plugins.',

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { COPY_EN } from './copy-en.js';
 import { COPY_KA } from './copy-ka.js';
 import type { PageCopy } from './copy.js';
+import { DIRECTORY_URL } from './hosted.js';
 import { PAGE_CONTENT_SECURITY_POLICY, escapeHtml, renderPage } from './page.js';
 
 interface PageCase {
@@ -90,6 +91,15 @@ describe.each(PAGES)('the $copy.language page', ({ copy, canonical, locale }) =>
         expect(html).toMatch(/<input type="radio" name="app"[^>]*checked/);
     });
 
+    it('links the first claude.ai step to the listing in the Claude directory', () => {
+        const [panel = ''] = /<ol class="panel panel-claude-ai">[\s\S]*?<\/ol>/.exec(html) ?? [];
+        const [firstStep = ''] = /<li>[\s\S]*?<\/li>/.exec(panel) ?? [];
+        expect(firstStep).toContain(
+            '<a href="https://claude.ai/directory/connectors/nbg-rates">claude.ai/directory/connectors/nbg-rates</a>',
+        );
+        expect(html.match(/href="https:\/\/claude\.ai\//g)).toHaveLength(1);
+    });
+
     it('loads nothing from another origin', () => {
         for (const [, value] of html.matchAll(/\ssrc="([^"]*)"/g)) {
             expect(value).toMatch(/^\/(?!\/)/);
@@ -148,6 +158,11 @@ describe('the English copy', () => {
         const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
         expect(COPY_EN.privacy).toContain(USAGE_SENTENCE);
         expect(readme).toContain(USAGE_SENTENCE);
+    });
+
+    it('links the directory listing from the README at the address the page uses', () => {
+        const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
+        expect(readme).toContain(`(${DIRECTORY_URL})`);
     });
 
     it('describes the first log in the same words on the page and in the README', () => {

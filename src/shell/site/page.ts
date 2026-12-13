@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Language, PageCopy } from './copy.js';
-import { ISSUES_URL, MCP_URL, REPOSITORY_URL, SITE_ORIGIN } from './hosted.js';
+import { DIRECTORY_URL, ISSUES_URL, MCP_URL, REPOSITORY_URL, SITE_ORIGIN } from './hosted.js';
 
 const PRODUCT_NAME = 'NBG Rates';
 const CLAUDE_CODE_COMMAND = `claude mcp add --transport http nbg-rates ${MCP_URL}`;
@@ -17,10 +17,12 @@ interface AppTab {
     readonly steps: (setup: PageCopy['setup']) => readonly string[];
     /** Printed after the first step, before the rest. */
     readonly command?: string;
+    /** An https address linked at the end of the first step, shown without its scheme. */
+    readonly link?: string;
 }
 
 const APP_TABS: readonly AppTab[] = [
-    { id: 'claude-ai', name: 'claude.ai', steps: (setup) => setup.claudeAi },
+    { id: 'claude-ai', name: 'claude.ai', steps: (setup) => setup.claudeAi, link: DIRECTORY_URL },
     { id: 'chatgpt', name: 'ChatGPT', steps: (setup) => setup.chatGpt },
     { id: 'claude-desktop', name: 'Claude Desktop', steps: (setup) => setup.claudeDesktop },
     { id: 'claude-code', name: 'Claude Code', steps: (setup) => setup.claudeCode, command: CLAUDE_CODE_COMMAND },
@@ -676,11 +678,15 @@ function renderHeader(copy: PageCopy): string {
 
 function renderPanel(tab: AppTab, copy: PageCopy): string {
     const steps = tab.steps(copy.setup).map((step, index) => {
+        const link =
+            index === 0 && tab.link !== undefined
+                ? ` <a href="${tab.link}">${escapeHtml(tab.link.replace(/^https:\/\//, ''))}</a>`
+                : '';
         const command =
             index === 0 && tab.command !== undefined
                 ? `<pre class="command"><code>${escapeHtml(tab.command)}</code></pre>`
                 : '';
-        return `<li>${escapeHtml(step)}${command}</li>`;
+        return `<li>${escapeHtml(step)}${link}${command}</li>`;
     });
     return [`<ol class="panel panel-${tab.id}">`, ...steps, '</ol>'].join('\n');
 }

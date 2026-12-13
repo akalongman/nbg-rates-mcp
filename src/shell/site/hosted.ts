@@ -12,6 +12,8 @@ export const MCP_URL = `${SITE_ORIGIN}/mcp`;
 export const REPOSITORY_URL = 'https://github.com/akalongman/nbg-rates-mcp';
 export const ISSUES_URL = `${REPOSITORY_URL}/issues`;
 export const OPERATOR = 'Avtandil Kikabidze';
+/** The hosted connector's listing in Claude's Connectors Directory; its slug is permanent once published. */
+export const DIRECTORY_URL = 'https://claude.ai/directory/connectors/nbg-rates';
 
 /** The icon the hosted server lists in serverInfo, on its own origin. */
 export const HOSTED_SERVER_ICONS: readonly Icon[] = [

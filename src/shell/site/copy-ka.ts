@@ -30,12 +30,12 @@ export const COPY_KA: PageCopy = {
     setupLabel: 'დაამატეთ თქვენს აპლიკაციაში',
     setup: {
         claudeAi: [
-            'claude.ai-ზე გახსენით Customize, შემდეგ Connectors.',
-            'დააჭირეთ „+ Add“, შემდეგ „Add custom connector“.',
-            'ჩასვით ზემოთ მოცემული მისამართი და დაასრულეთ ღილაკით „Add“.',
+            'გახსენით NBG Rates-ის გვერდი Claude-ის Directory-ში და დაამატეთ კონექტორი:',
             'ამის შემდეგ კონექტორი იმავე ანგარიშით Claude-ის მობილურ აპლიკაციებსა და Claude Desktop-შიც გამოჩნდება.',
             'Team ან Enterprise გამოწერისას კონექტორს ორგანიზაციის მფლობელი ამატებს განყოფილებაში ' +
                 'Organization settings, შემდეგ Connectors.',
+            'ხელით დასამატებლად claude.ai-ზე გახსენით Customize, შემდეგ Connectors, დააჭირეთ „+ Add“, შემდეგ ' +
+                '„Add custom connector“ და ჩასვით ზემოთ მოცემული მისამართი.',
         ],
         chatGpt: [
             'გახსენით chatgpt.com/plugins.',

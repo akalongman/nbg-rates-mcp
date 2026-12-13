@@ -31,6 +31,7 @@ export interface PageCopy {
     readonly copied: string;
     readonly setupLabel: string;
     readonly setup: {
+        /** The first step ends in a colon: the template prints the link to the directory listing after it. */
         readonly claudeAi: readonly string[];
         readonly chatGpt: readonly string[];
         readonly claudeDesktop: readonly string[];
